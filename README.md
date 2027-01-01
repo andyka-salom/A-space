@@ -1,113 +1,107 @@
 # ASPACE Studio — Company Profile Website
 
 Website company profile untuk **ASPACE Studio**, studio arsitektur & desain,
-dibangun dengan Vue 3 (Composition API), Vite, Vue Router, dan Tailwind CSS.
-Identitas visual monokrom (hitam/putih), tanpa aksen warna — berbeda dari
-sibling brand DSpace Labs yang memakai aksen biru.
+dibangun dengan Next.js (App Router), React, dan Tailwind CSS.
+Identitas visual monokrom (hitam/putih), tanpa aksen warna.
 
 ## Tech Stack
 
-- Vue 3 + `<script setup>`
-- Vite 6
-- Vue Router 4 (multi-page: Home, Tentang, Layanan, Proses, Portofolio, Kontak)
-- Tailwind CSS 3
-- `@unhead/vue` untuk meta tag dinamis per halaman
-- Google Analytics 4 (via `gtag.js`, dimuat lewat environment variable)
+- Next.js 16 (App Router, semua halaman dirender statis)
+- React 19
+- Tailwind CSS 4 (tema didefinisikan di `src/app/globals.css`)
+- `next/font` (Hanken Grotesk) dan `next/image`
+- Google Analytics 4 via `@next/third-parties`
 
 ## Struktur Folder
 
 ```
 src/
-  assets/          # Tailwind entry (main.css) + data proyek (projects.js)
-  components/      # Navbar, Footer, LogoMark, HeroSection, ServiceCard,
-                    # ProcessStep, ProjectGallery, CTASection, ContactForm
-  composables/      # useAnalytics.js (helper GA4)
-  router/          # definisi route + meta SEO
-  views/           # Home, About, Services, Process, Portfolio, Contact,
-                    # NotFound
-public/
-  favicon.svg
-  robots.txt
-scripts/
-  generate-sitemap.js   # auto-generate dist/sitemap.xml saat build
+  app/
+    layout.js            # layout utama: font, Navbar, Footer, JSON-LD, GA4
+    globals.css          # Tailwind + tema (warna, font, animasi)
+    page.js              # Beranda
+    tentang/  layanan/  proses/  portofolio/  kontak/
+    portofolio/[slug]/   # halaman detail tiap proyek
+    not-found.js         # halaman 404
+    sitemap.js           # /sitemap.xml
+    robots.js            # /robots.txt
+    opengraph-image.js   # gambar pratinjau share (1200x630)
+    icon.svg             # favicon
+  components/            # Navbar, Footer, HeroSection, ProjectGallery, dll.
+  data/projects.js       # data portofolio
+  data/photos.js         # foto di halaman lain
+  lib/
+    site.js              # identitas situs, env, daftar route
+    seo.js               # helper metadata & data terstruktur
 ```
 
-## Instalasi
+## Menjalankan
+
+Butuh Node.js 20.9 atau lebih baru.
 
 ```bash
 npm install
-```
-
-## Konfigurasi Environment
-
-```bash
 cp .env.example .env
-```
-
-| Variabel | Keterangan |
-|---|---|
-| `VITE_GA_ID` | Measurement ID Google Analytics 4 (`G-XXXXXXXXXX`). Kosongkan untuk menonaktifkan tracking. |
-| `VITE_SITE_URL` | URL production final, dipakai untuk canonical tag, Open Graph, dan sitemap.xml. |
-| `VITE_CONTACT_ENDPOINT` | (Opsional) URL endpoint untuk menerima submit form kontak via `fetch` POST. Kosongkan jika belum ada backend — form tetap berfungsi lewat WhatsApp. |
-| `VITE_WHATSAPP_NUMBER` | Nomor WhatsApp bisnis, format internasional tanpa `+` (contoh: `6281234567890`). |
-| `VITE_CONTACT_EMAIL` | Email kontak yang ditampilkan di halaman Kontak & footer. |
-
-## Development
-
-```bash
 npm run dev
 ```
 
-Buka `http://localhost:5173`.
+Buka `http://localhost:3000`.
 
-## Build Production
+## Konfigurasi Environment
+
+| Variabel | Keterangan |
+|---|---|
+| `NEXT_PUBLIC_GA_ID` | Measurement ID Google Analytics 4 (`G-XXXXXXXXXX`). Kosongkan untuk menonaktifkan tracking. |
+| `NEXT_PUBLIC_SITE_URL` | URL production final, dipakai untuk canonical, Open Graph, sitemap.xml, dan robots.txt. |
+| `NEXT_PUBLIC_CONTACT_ENDPOINT` | (Opsional) URL endpoint penerima form kontak via `fetch` POST. Jika kosong, form hanya diteruskan lewat WhatsApp. |
+| `NEXT_PUBLIC_WHATSAPP_NUMBER` | Nomor WhatsApp bisnis, format internasional tanpa `+`. Juga dipakai sebagai nomor telepon di data terstruktur. |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | Email kontak yang ditampilkan di halaman Kontak. |
+
+Nilai ini ditanam saat build, jadi jalankan build ulang setelah mengubahnya.
+
+Perpindahan halaman dicatat GA4 lewat Enhanced Measurement ("Page changes based
+on browser history events"), yang aktif secara default di properti GA4.
+
+## SEO
+
+- Title, description, canonical, Open Graph, dan Twitter card tiap halaman
+  dibuat oleh `pageMetadata()` di `src/lib/seo.js`.
+- Data terstruktur: `ProfessionalService` + `WebSite` di semua halaman,
+  `BreadcrumbList` di halaman dalam.
+- Saat menambah halaman: buat `src/app/<path>/page.js`, bungkus isinya dengan
+  `<PageTransition>` (animasi perpindahan halaman), ekspor
+  `metadata = pageMetadata({ ... })`, lalu tambahkan path ke `routes` di
+  `src/lib/site.js` agar masuk sitemap.
+
+## Animasi
+
+- **Muncul saat digulir:** tambahkan atribut `data-reveal` pada elemen.
+  `data-reveal="1"` sampai `"5"` menunda kemunculan agar berurutan.
+- **Kursor kustom:** `src/components/Cursor.js`. Membesar di atas tautan dan tombol;
+  tambahkan `data-cursor-expand` untuk elemen lain. Nonaktif di layar sentuh.
+
+## Build & Deploy
 
 ```bash
 npm run build
+npm run start
 ```
 
-Menjalankan `vite build` lalu otomatis men-generate `dist/sitemap.xml`
-berdasarkan daftar route dan `VITE_SITE_URL`. `robots.txt` ikut ter-copy
-otomatis dari folder `public/`.
+Deploy ke Vercel atau server Node.js. Situs ini tidak lagi berupa folder `dist/`
+statis, karena optimasi gambar `next/image` berjalan di server.
 
-Preview hasil build:
+## Data Portofolio
 
-```bash
-npm run preview
-```
+Semua proyek ada di `src/data/projects.js`. Menambah satu entri otomatis membuat
+halaman detail `/portofolio/<slug>`, kartu di galeri, dan entri sitemap.
+`year` dan `area` opsional.
 
-## Deploy
+Nama, deskripsi, dan foto saat ini masih placeholder. Ganti sebelum go-live, lalu
+ubah `isPlaceholder` menjadi `false` untuk menghilangkan catatan ilustrasi. Untuk foto: simpan di `public/images/`, lalu isi `src`
+dengan `/images/nama-file.jpg`. Jika memakai hosting gambar lain, daftarkan
+domainnya di `images.remotePatterns` pada `next.config.mjs`.
 
-Hasil build ada di folder `dist/` — upload ke hosting static apa pun (Vercel,
-Netlify, Cloudflare Pages, atau Nginx). Karena memakai Vue Router
-`createWebHistory`, pastikan server melakukan fallback semua path ke
-`index.html`:
+Foto di halaman lain (Tentang, Layanan, Proses, Kontak, 404) diatur di
+`src/data/photos.js` dan juga masih ilustrasi.
 
-```nginx
-location / {
-  try_files $uri $uri/ /index.html;
-}
-```
-
-## Gambar Proyek
-
-Situs ini image-heavy (khas portofolio arsitektur). Untuk mempercepat delivery
-tanpa perlu menyimpan aset besar di repo:
-
-- Gambar placeholder di `src/assets/projects.js` memakai Unsplash CDN dengan
-  parameter `q=80&w=1200&auto=format&fit=crop` (otomatis terkompresi &
-  responsif oleh CDN).
-- Semua gambar galeri memakai `loading="lazy"` dan `decoding="async"`, kecuali
-  gambar hero yang dimuat `eager` karena berada di atas layar (LCP).
-- Setiap gambar memiliki `alt` deskriptif untuk SEO image search — penting
-  untuk studio arsitektur.
-- **Ganti** entri di `src/assets/projects.js` dengan foto proyek asli sebelum
-  go-live (upload ke `/public/images/` atau layanan image hosting Anda sendiri,
-  lalu update path `image`).
-
-## Catatan Konten
-
-- Tambahkan `public/og-image.png` (1200×630px) untuk pratinjau share sosial
-  media — sudah direferensikan di meta tag tapi belum disertakan filenya.
-- Filter kategori di halaman Portofolio otomatis mengikuti kategori yang ada
-  di `projects.js` — tambah/ubah kategori cukup dari data, tanpa ubah komponen.
+Filter kategori di halaman Portofolio otomatis mengikuti kategori di data.
