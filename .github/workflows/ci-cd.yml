@@ -1,0 +1,108 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Build & uji
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Image yang sama dengan production; `npm ci` dan `next build` jalan di dalamnya.
+      - name: Build image
+        run: docker build -t a-space-web:ci .
+
+      - name: Uji semua halaman
+        run: |
+          docker run -d --name web -p 3000:3000 a-space-web:ci
+          curl -fsS --retry 15 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:3000/
+          for path in /tentang /layanan /proses /portofolio /kontak /sitemap.xml /robots.txt; do
+            echo "Cek $path"
+            curl -fsS -o /dev/null "http://localhost:3000$path"
+          done
+
+      - name: Log container
+        if: failure()
+        run: docker logs web || true
+
+  deploy:
+    name: Deploy ke VPS
+    needs: ci
+    # Aktif setelah variable DEPLOY_ENABLED=true diisi (lihat README).
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER }}
+      VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Siapkan SSH
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy)
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          {
+            echo "Host vps"
+            echo "  HostName $VPS_HOST"
+            echo "  User $VPS_USER"
+            echo "  Port $VPS_PORT"
+            echo "  IdentityFile ~/.ssh/id_deploy"
+            echo "  IdentitiesOnly yes"
+            echo "  StrictHostKeyChecking yes"
+          } > ~/.ssh/config
+          chmod 600 ~/.ssh/config
+
+      # --delete hanya berlaku di dalam folder yang dikirim (mis. src/),
+      # jadi .env dan file lain di /opt/a-space tidak tersentuh.
+      - name: Kirim kode
+        run: |
+          git ls-files | cut -d/ -f1 | sort -u > /tmp/items
+          mapfile -t items < /tmp/items
+          rsync -rlz --delete "${items[@]}" vps:/opt/a-space/
+
+      - name: Build & jalankan
+        run: |
+          ssh vps 'bash -se' <<'REMOTE'
+          cd /opt/a-space
+          image=$(docker compose config --images | head -n 1)
+          old=$(docker image inspect -f '{{.Id}}' "$image" 2>/dev/null || true)
+
+          docker compose build </dev/null
+          if ! docker compose up -d --wait --wait-timeout 120 </dev/null; then
+            docker compose logs --tail 50 web </dev/null || true
+            if [ -n "$old" ]; then
+              echo "Deploy gagal, kembali ke image sebelumnya"
+              docker tag "$old" "$image"
+              docker compose up -d --no-build --wait --wait-timeout 120 </dev/null
+            fi
+            exit 1
+          fi
+
+          # Hapus image lama agar disk VPS tidak penuh
+          new=$(docker image inspect -f '{{.Id}}' "$image")
+          if [ -n "$old" ] && [ "$old" != "$new" ]; then
+            docker image rm "$old" </dev/null || true
+          fi
+          REMOTE

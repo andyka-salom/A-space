@@ -97,6 +97,30 @@ docker compose up -d --build
 Bisa juga di Vercel atau server Node.js. Situs ini tidak lagi berupa folder `dist/`
 statis, karena optimasi gambar `next/image` berjalan di server.
 
+## CI/CD (GitHub Actions)
+
+Workflow: `.github/workflows/ci-cd.yml`.
+
+- **CI** (setiap pull request dan push ke `main`): build image Docker, jalankan,
+  lalu cek semua halaman utama.
+- **Deploy** (push ke `main`, setelah CI lolos): kirim kode ke `/opt/a-space`, build
+  di VPS, dan jalankan ulang container. Jika container baru tidak sehat, image
+  sebelumnya dijalankan kembali.
+
+Deploy baru aktif setelah ini diisi di GitHub → Settings → Secrets and variables → Actions:
+
+| Jenis | Nama | Isi |
+|---|---|---|
+| Secret | `VPS_HOST` | IP atau domain VPS |
+| Secret | `VPS_USER` | User SSH yang boleh menjalankan Docker dan menulis ke `/opt/a-space` |
+| Secret | `VPS_SSH_KEY` | Private key khusus deploy, tanpa passphrase |
+| Secret | `VPS_KNOWN_HOSTS` | Hasil `ssh-keyscan -p <port> <host>`; cocokkan dulu sidik jarinya dengan VPS |
+| Secret | `VPS_PORT` | (Opsional) port SSH, default `22` |
+| Variable | `DEPLOY_ENABLED` | `true` |
+
+VPS butuh `rsync`. Nilai `NEXT_PUBLIC_*` tetap dibaca dari `/opt/a-space/.env` di
+server, dan mengalahkan nilai bawaan di `src/lib/site.js`.
+
 ## Data Portofolio
 
 Semua proyek ada di `src/data/projects.js`. Menambah satu entri otomatis membuat

@@ -4,8 +4,8 @@ export const site = {
   title: 'ASPACE Studio — Designing Physical Space',
   description:
     'ASPACE Studio merancang ruang tinggal, komersial, dan interior dengan pendekatan presisi, personal, dan tepat waktu.',
-  email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'hello@aspacestudio.id',
-  whatsapp: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '',
+  email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'aspacestudio.id@gmail.com',
+  whatsapp: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '6285183276327',
   contactEndpoint: process.env.NEXT_PUBLIC_CONTACT_ENDPOINT || '',
   gaId: process.env.NEXT_PUBLIC_GA_ID || '',
   socials: [
