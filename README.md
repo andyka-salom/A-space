@@ -87,7 +87,14 @@ npm run build
 npm run start
 ```
 
-Deploy ke Vercel atau server Node.js. Situs ini tidak lagi berupa folder `dist/`
+Production berjalan di VPS sebagai container Docker di `/opt/a-space`, di belakang
+Caddy bersama (`/opt/infra`). Isi `.env` di server, lalu:
+
+```bash
+docker compose up -d --build
+```
+
+Bisa juga di Vercel atau server Node.js. Situs ini tidak lagi berupa folder `dist/`
 statis, karena optimasi gambar `next/image` berjalan di server.
 
 ## Data Portofolio

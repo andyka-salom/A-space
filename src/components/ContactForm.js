@@ -40,6 +40,13 @@ export default function ContactForm() {
       return
     }
 
+    // Tanpa tujuan pengiriman, jangan mengaku pesan terkirim.
+    if (!site.contactEndpoint && !site.whatsapp) {
+      setStatus('error')
+      setErrorMsg(`Form belum bisa mengirim pesan. Silakan hubungi kami lewat ${site.email}.`)
+      return
+    }
+
     setStatus('sending')
 
     try {
