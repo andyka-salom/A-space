@@ -1,6 +1,6 @@
 export const site = {
   name: 'ASPACE Studio',
-  url: (process.env.NEXT_PUBLIC_SITE_URL || 'https://aspacestudio.id').replace(/\/$/, ''),
+  url: (process.env.NEXT_PUBLIC_SITE_URL || 'https://aspace.my.id').replace(/\/$/, ''),
   title: 'ASPACE Studio — Designing Physical Space',
   description:
     'ASPACE Studio merancang ruang tinggal, komersial, dan interior dengan pendekatan presisi, personal, dan tepat waktu.',

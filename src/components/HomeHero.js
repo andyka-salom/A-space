@@ -13,7 +13,7 @@ export default function HomeHero() {
 
         <div className="relative mt-8 grid gap-10 md:mt-0 md:grid-cols-12 md:items-end">
           <div className="md:col-span-7">
-            <p className="eyebrow animate-fadeUp">Studio arsitektur di Sidoarjo, Indonesia</p>
+            <p className="eyebrow animate-fadeUp">Studio arsitektur di Surabaya, Indonesia</p>
             <h1
               className="mt-5 animate-fadeUp text-[clamp(3.75rem,10vw,8.5rem)] font-semibold leading-[0.95] tracking-[-0.045em]"
               style={{ animationDelay: '.08s' }}

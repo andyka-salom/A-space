@@ -48,7 +48,7 @@ export function organizationJsonLd() {
         ...(site.whatsapp && { telephone: `+${site.whatsapp}` }),
         address: {
           '@type': 'PostalAddress',
-          addressLocality: 'Sidoarjo',
+          addressLocality: 'Surabaya',
           addressRegion: 'Jawa Timur',
           addressCountry: 'ID'
         },

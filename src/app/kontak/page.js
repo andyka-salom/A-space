@@ -20,7 +20,7 @@ const info = [
     value: site.whatsapp ? `+${site.whatsapp}` : '—',
     href: site.whatsapp ? `https://wa.me/${site.whatsapp}` : null
   },
-  { label: 'Studio', value: 'Sidoarjo, Jawa Timur, Indonesia', href: null }
+  { label: 'Studio', value: 'Surabaya, Jawa Timur, Indonesia', href: null }
 ]
 
 export default function ContactPage() {
